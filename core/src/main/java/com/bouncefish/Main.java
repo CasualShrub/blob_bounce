@@ -31,6 +31,7 @@ import com.bouncefish.entities.Mackerel;
 import com.bouncefish.entities.Marlin;
 import com.bouncefish.entities.OceanSunfish;
 import com.bouncefish.entities.Shark;
+import com.bouncefish.entities.Turtle;
 import com.bouncefish.entities.StarParticles;
 import com.bouncefish.entities.Water;
 import com.bouncefish.gameplay.BounceGame;
@@ -128,6 +129,7 @@ public class Main extends ApplicationAdapter {
         OceanSunfish.initAnime();
         Shark.initAnime();
         Marlin.initAnime();
+        Turtle.initAnime();
 
         // UI Elements
         _stage = new Stage();

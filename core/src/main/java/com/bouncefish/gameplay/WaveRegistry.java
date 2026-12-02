@@ -11,6 +11,7 @@ import com.bouncefish.entities.Marlin;
 import com.bouncefish.entities.OceanSunfish;
 import com.bouncefish.entities.OrdinaryFish;
 import com.bouncefish.entities.Shark;
+import com.bouncefish.entities.Turtle;
 import com.bouncefish.entities.spawndata.*;
 import com.bouncefish.utils.GameConstants;
 import com.badlogic.gdx.Gdx;
@@ -219,6 +220,13 @@ public static void generateWaves() {
                         float crabY = spawn.getFloat("y", GameConstants.WATER_LEVEL);
 
                         wave.add(new CrabSpawnData(time, crabX, crabY, speedMultiplier, Crab::normalMovement));
+                        break;
+
+                    case "Turtle":
+                        float turtleX = resolveConstant(spawn.getString("x"));
+                        float turtleY = spawn.getFloat("y", GameConstants.WATER_LEVEL);
+
+                        wave.add(new TurtleSpawnData(time, turtleX, turtleY, speedMultiplier, Turtle::normalMovement));
                         break;
 
                     case "Mackerel":

@@ -39,6 +39,12 @@
         "speedMultiplier": 1.18
       },
       {
+        "type": "Turtle",
+        "time": 1.1,
+        "x": "RIGHT_SPAWN_X",
+        "speedMultiplier": 1.0
+      },
+      {
         "type": "Crab",
         "time": 3.41,
         "x": "LEFT_SPAWN_X",

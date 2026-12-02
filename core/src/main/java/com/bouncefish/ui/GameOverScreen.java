@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.NinePatch;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.math.Interpolation;
 import com.badlogic.gdx.math.Rectangle;
@@ -18,6 +19,10 @@ public class GameOverScreen {
     private Texture title;
     // 1x1 white pixel used to draw all coloured rectangles
     private Texture pixel;
+
+    // UI art: white dialog panel + coral/secondary buttons (nine-patch so they scale)
+    private Texture panelTex, btnPrimaryTex, btnSecondaryTex;
+    private NinePatch panelPatch, btnPrimary, btnSecondary;
 
     private BitmapFont labelFont;  // category labels (YOUR SCORE etc.)
     private BitmapFont buttonFont; // button text — slightly smaller than labels
@@ -38,6 +43,13 @@ public class GameOverScreen {
         pixmap.fill();
         pixel = new Texture(pixmap);
         pixmap.dispose();
+
+        panelTex = loadLinear("ui/dialog_panel.png");
+        panelPatch = new NinePatch(panelTex, 70, 70, 70, 84);
+        btnPrimaryTex = loadLinear("ui/btn_primary.png");
+        btnPrimary = new NinePatch(btnPrimaryTex, 56, 56, 50, 58);
+        btnSecondaryTex = loadLinear("ui/btn_secondary.png");
+        btnSecondary = new NinePatch(btnSecondaryTex, 56, 56, 50, 58);
 
         FreeTypeFontGenerator generator = new FreeTypeFontGenerator(Gdx.files.internal("Roboto-Medium.ttf"));
         FreeTypeFontGenerator.FreeTypeFontParameter params = new FreeTypeFontGenerator.FreeTypeFontParameter();
@@ -90,22 +102,16 @@ public class GameOverScreen {
         float titleY = startTitleY + (targetTitleY - startTitleY) * Interpolation.bounceOut.apply(animProgress);
         batch.draw(title, (sw - titleW) / 2f, titleY, titleW, titleH);
 
-        float border = 1.5f;
-        batch.setColor(0.22f, 0.52f, 0.82f, 0.45f);
-        batch.draw(pixel, panelX - border, panelY - border, panelW + border * 2f, panelH + border * 2f);
+        batch.setColor(1f, 1f, 1f, 1f);
+        panelPatch.draw(batch, panelX, panelY, panelW, panelH);
 
-        batch.setColor(0.05f, 0.08f, 0.17f, 0.97f);
-        batch.draw(pixel, panelX, panelY, panelW, panelH);
+        float accentH = Math.max(4f, panelH * 0.03f); // top padding inside the panel
 
-        float accentH = Math.max(3f, panelH * 0.024f);
-        batch.setColor(0.0f, 0.78f, 0.96f, 1.0f);
-        batch.draw(pixel, panelX, panelTopY - accentH, panelW, accentH);
-
-        float hPad = panelW * 0.04f;
+        float hPad = panelW * 0.07f;
         float btnH = panelH * 0.17f;
-        float btnGap = panelW * 0.03f;
+        float btnGap = panelW * 0.04f;
         float btnW = (panelW - hPad * 2f - btnGap) / 2f;
-        float btnY = panelY + panelH * 0.05f;
+        float btnY = panelY + panelH * 0.06f;
         float btnLX = panelX + hPad;
         float btnRX = btnLX + btnW + btnGap;
 
@@ -118,41 +124,34 @@ public class GameOverScreen {
         float topSecH  = (panelTopY - accentH) - topSecY;
 
         // Divider
-        batch.setColor(0.25f, 0.45f, 0.65f, 0.35f);
+        batch.setColor(0.12f, 0.24f, 0.33f, 0.14f);
         batch.draw(pixel, panelX + hPad, dividerY, panelW - hPad * 2f, 1.5f);
 
-
-        batch.setColor(0.0f, 0.55f, 0.75f, 1.0f);
-        batch.draw(pixel, btnLX, btnY, btnW, btnH);
-        batch.setColor(1f, 1f, 1f, 0.10f);
-        batch.draw(pixel, btnLX, btnY + btnH * 0.75f, btnW, btnH * 0.25f);
-
-        batch.setColor(0.12f, 0.20f, 0.38f, 1.0f);
-        batch.draw(pixel, btnRX, btnY, btnW, btnH);
-        batch.setColor(1f, 1f, 1f, 0.08f);
-        batch.draw(pixel, btnRX, btnY + btnH * 0.75f, btnW, btnH * 0.25f);
+        batch.setColor(1f, 1f, 1f, 1f);
+        btnPrimary.draw(batch, btnLX, btnY, btnW, btnH);
+        btnPrimary.draw(batch, btnRX, btnY, btnW, btnH);
 
         playAgainBounds.set(btnLX, btnY, btnW, btnH);
         menuBounds.set(btnRX, btnY, btnW, btnH);
 
         float btnTextY = btnY + (btnH + labelFont.getCapHeight()) / 2f;
-        drawCentered(batch, "PLAY AGAIN",btnLX + btnW / 2f, btnTextY, buttonFont, 1f, 1f, 1f, 1f);
-        drawCentered(batch, "MENU",btnRX + btnW / 2f, btnTextY, buttonFont, 1f, 1f, 1f, 1f);
+        drawCentered(batch, "PLAY AGAIN", btnLX + btnW / 2f, btnTextY, buttonFont, 1f, 1f, 1f, 1f);
+        drawCentered(batch, "MENU",       btnRX + btnW / 2f, btnTextY, buttonFont, 1f, 1f, 1f, 1f);
 
         float topCX    = panelX + panelW / 2f;
         float topLblY  = topSecY + topSecH * 0.82f;
         float topValY  = topSecY + topSecH * 0.44f;
-        drawCentered(batch, "YOUR SCORE", topCX, topLblY, labelFont,  0.55f, 0.80f, 1.00f, 1f);
-        drawCentered(batch, String.valueOf(score), topCX, topValY, numberFont, 1f, 1f, 1f, 1f);
+        drawCentered(batch, "YOUR SCORE", topCX, topLblY, labelFont,  0.33f, 0.47f, 0.56f, 1f);
+        drawCentered(batch, String.valueOf(score), topCX, topValY, numberFont, 0.07f, 0.17f, 0.22f, 1f);
 
         float colL  = panelX + panelW * 0.26f;
         float colR  = panelX + panelW * 0.74f;
         float bLblY = botSecY + botSecH * 0.92f;
         float bValY = botSecY + botSecH * 0.55f;
-        drawCentered(batch, "HIGH SCORE",                              colL, bLblY, labelFont,  0.55f, 0.80f, 1.00f, 1f);
-        drawCentered(batch, String.valueOf(ProgressTracker.getHighScore()), colL, bValY, numberFont, 1f, 1f, 1f, 1f);
-        drawCentered(batch, "CREATURES HIT",                           colR, bLblY, labelFont,  0.55f, 0.80f, 1.00f, 1f);
-        drawCentered(batch, String.valueOf(creaturesHit),              colR, bValY, numberFont, 1f, 1f, 1f, 1f);
+        drawCentered(batch, "HIGH SCORE",                              colL, bLblY, labelFont,  0.33f, 0.47f, 0.56f, 1f);
+        drawCentered(batch, String.valueOf(ProgressTracker.getHighScore()), colL, bValY, numberFont, 0.07f, 0.17f, 0.22f, 1f);
+        drawCentered(batch, "CREATURES HIT",                           colR, bLblY, labelFont,  0.33f, 0.47f, 0.56f, 1f);
+        drawCentered(batch, String.valueOf(creaturesHit),              colR, bValY, numberFont, 0.07f, 0.17f, 0.22f, 1f);
 
         handleInput();
     }
@@ -162,11 +161,17 @@ public class GameOverScreen {
         layout.setText(f, text);
         float x = cx - layout.width / 2f;
 
-        f.setColor(0f, 0f, 0f, a * 0.45f);
-        f.draw(batch, text, x + 2f, y - 2f);
+        f.setColor(0f, 0f, 0f, a * 0.16f);
+        f.draw(batch, text, x + 1.2f, y - 1.2f);
 
         f.setColor(r, g, b, a);
         f.draw(batch, text, x, y);
+    }
+
+    private Texture loadLinear(String path) {
+        Texture t = new Texture(Gdx.files.internal(path));
+        t.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        return t;
     }
 
     private void handleInput() {
@@ -192,6 +197,9 @@ public class GameOverScreen {
     public void dispose() {
         if (title != null) title.dispose();
         if (pixel != null) pixel.dispose();
+        if (panelTex != null) panelTex.dispose();
+        if (btnPrimaryTex != null) btnPrimaryTex.dispose();
+        if (btnSecondaryTex != null) btnSecondaryTex.dispose();
         if (labelFont != null)  labelFont.dispose();
         if (buttonFont != null) buttonFont.dispose();
         if (numberFont != null) numberFont.dispose();

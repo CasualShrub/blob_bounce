@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.NinePatch;
 import com.badlogic.gdx.math.Rectangle;
 import com.bouncefish.leaderboard.LeaderboardData;
 import com.bouncefish.leaderboard.LeaderboardService;
@@ -22,6 +23,8 @@ public class LeaderboardScreen {
     private static final int MAX_ROWS = 10;
 
     private Texture defaultPixmapTexture;
+    private Texture panelTex, backTex;   // new UI art
+    private NinePatch panelPatch;
     private BitmapFont titleFont;
     private BitmapFont rowFont;
     private GlyphLayout glyphLayout; // we need to use to measure string width bc we can't rly know how long the string is without also font information
@@ -36,6 +39,10 @@ public class LeaderboardScreen {
         pixmap.fill();
         this.defaultPixmapTexture = new Texture(pixmap);
         pixmap.dispose(); // we can dispose the pixmap now that it's been loaded into a texture
+
+        this.panelTex = loadLinear("ui/dialog_panel.png");
+        this.panelPatch = new NinePatch(panelTex, 70, 70, 70, 84);
+        this.backTex = loadLinear("ui/btn_primary.png");
 
         FreeTypeFontGenerator generator = new FreeTypeFontGenerator(Gdx.files.internal("Roboto-Medium.ttf"));
         FreeTypeFontGenerator.FreeTypeFontParameter params = new FreeTypeFontGenerator.FreeTypeFontParameter();
@@ -103,21 +110,13 @@ public class LeaderboardScreen {
 
         batch.begin();
 
-        // First render background
-        batch.setColor(ColorHelper.LEADERBOARD_BACKGROUND);
-        batch.draw(defaultPixmapTexture, panelX, panelY, panelWidth, panelHeight);
-
-        // then use the pixmap to draw the border
-        float border = 2f;
-        batch.setColor(ColorHelper.LEADERBOARD_BORDER);
-        batch.draw(defaultPixmapTexture, panelX - border, panelY - border, panelWidth + border * 2, border);
-        batch.draw(defaultPixmapTexture, panelX - border, panelY + panelHeight, panelWidth + border * 2, border);
-        batch.draw(defaultPixmapTexture, panelX - border, panelY - border, border, panelHeight + border * 2);
-        batch.draw(defaultPixmapTexture, panelX + panelWidth, panelY - border, border, panelHeight + border * 2);
+        // First render the white dialog panel
+        batch.setColor(1f, 1f, 1f, 1f);
+        panelPatch.draw(batch, panelX, panelY, panelWidth, panelHeight);
 
         // Title
         this.glyphLayout.setText(titleFont, "LEADERBOARD");
-        this.titleFont.setColor(0.4f, 0.8f, 1f, 1f);
+        this.titleFont.setColor(0.12f, 0.49f, 0.62f, 1f);
         this.titleFont.draw(batch, "LEADERBOARD",
             panelX + (panelWidth - glyphLayout.width) / 2f,
             panelY + panelHeight - padding);
@@ -130,27 +129,27 @@ public class LeaderboardScreen {
         for (int i = 0; i < MAX_ROWS; i++) {
             float rowTop = rowsStartY - i * rowHeight;
 
-            // Alternating row background
+            // Alternating row background (light, on the white panel)
             if (i % 2 == 0){
-                batch.setColor(ColorHelper.LEADERBOARD_ROW_EVEN);
+                batch.setColor(1f, 1f, 1f, 0f); // even rows: let the panel show through
             }
             else {
-                batch.setColor(ColorHelper.LEADERBOARD_ROW_ODD);
+                batch.setColor(0.60f, 0.78f, 0.90f, 0.22f); // odd rows: faint blue band
             }
             batch.draw(defaultPixmapTexture, rowPadX, rowTop - rowHeight, rowContentWidth, rowHeight);
 
-            // Gold / silver / bronze for top 3, plain white otherwise
+            // Gold / silver / bronze for top 3, dark slate otherwise (readable on white)
             if (i == 0) {
-                rowFont.setColor(ColorHelper.RANK_GOLD);
+                rowFont.setColor(0.80f, 0.56f, 0.05f, 1f);
             }
             else if (i == 1) {
-                rowFont.setColor(ColorHelper.RANK_SILVER);
+                rowFont.setColor(0.45f, 0.52f, 0.60f, 1f);
             }
             else if (i == 2) {
-                rowFont.setColor(ColorHelper.RANK_BRONZE);
+                rowFont.setColor(0.66f, 0.42f, 0.20f, 1f);
             }
             else {
-                rowFont.setColor(ColorHelper.DEFAULT_TEXT_OFFWHITE);
+                rowFont.setColor(0.12f, 0.24f, 0.31f, 1f);
             }
 
             float textY = rowTop - (rowHeight - rowFont.getCapHeight()) / 2f;
@@ -190,11 +189,11 @@ public class LeaderboardScreen {
         // Back button
         float backBtnX = panelX + (panelWidth - backBtnWidth) / 2f;
         float backBtnY = panelY + padding;
-        batch.setColor(0.15f, 0.35f, 0.6f, 0.9f);
-        batch.draw(defaultPixmapTexture, backBtnX, backBtnY, backBtnWidth, backBtnHeight);
-
         batch.setColor(1f, 1f, 1f, 1f);
+        batch.draw(backTex, backBtnX, backBtnY, backBtnWidth, backBtnHeight);
+
         this.glyphLayout.setText(rowFont, "BACK");
+        this.rowFont.setColor(1f, 1f, 1f, 1f);
         this.rowFont.draw(batch, "BACK",
             backBtnX + (backBtnWidth - this.glyphLayout.width) / 2f,
             backBtnY + (backBtnHeight + this.rowFont.getCapHeight()) / 2f);
@@ -213,8 +212,16 @@ public class LeaderboardScreen {
         return false;
     }
 
+    private Texture loadLinear(String path) {
+        Texture t = new Texture(Gdx.files.internal(path));
+        t.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        return t;
+    }
+
     public void dispose() {
         defaultPixmapTexture.dispose();
+        panelTex.dispose();
+        backTex.dispose();
         titleFont.dispose();
         rowFont.dispose();
     }

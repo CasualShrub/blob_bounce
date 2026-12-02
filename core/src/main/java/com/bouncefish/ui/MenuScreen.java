@@ -3,26 +3,29 @@ package com.bouncefish.ui;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Preferences;
-import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
+import com.badlogic.gdx.graphics.g2d.NinePatch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.math.Rectangle;
 import com.bouncefish.utils.GameConstants;
 
 public class MenuScreen {
 
-    private Texture background;
-    private Texture playButton;
-    private Texture leaderboardButton;
     private Texture title;
-    //private Texture settingsButton;
-    private Texture defaultImagePixmap;
-    private BitmapFont font;
+    private Texture fieldTex;          // light field background for the name input
+    private Texture btnTex;            // flat orange button art
+    private NinePatch btnPatch;        // nine-patch for the large Play / Leaderboard buttons
+
+    private BitmapFont buttonFont;     // large button labels
+    private BitmapFont smallFont;      // name field + SAVE
+    private GlyphLayout layout;
 
     private Rectangle playBounds;
     private Rectangle leaderboardBounds;
-    //private Rectangle settingsBounds;
     private Rectangle nameFieldBounds;
     private Rectangle saveBounds;
 
@@ -31,23 +34,28 @@ public class MenuScreen {
     private float saveButtonFlashDuration;
 
     public MenuScreen() {
-        background = new Texture("Menuscreen/Menubackground.png");
-        playButton = new Texture("Menuscreen/Play_button (3).png");
-        leaderboardButton = new Texture("Menuscreen/Leaderboard_button.png");
         title = new Texture("Menuscreen/Bouncefish_title.png");
-        //settingsButton = new Texture("Menuscreen/setting_button.png");
 
-        Pixmap pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
-        pixmap.setColor(1, 1, 1, 1);
-        pixmap.fill();
-        defaultImagePixmap = new Texture(pixmap);
-        pixmap.dispose();
+        fieldTex = loadLinear("ui/btn_secondary.png");
+        btnTex = loadLinear("ui/btn_primary.png");
+        btnPatch = new NinePatch(btnTex, 56, 56, 50, 58);
 
-        font = new BitmapFont();
+        FreeTypeFontGenerator generator = new FreeTypeFontGenerator(Gdx.files.internal("Roboto-Medium.ttf"));
+        FreeTypeFontGenerator.FreeTypeFontParameter params = new FreeTypeFontGenerator.FreeTypeFontParameter();
+        params.minFilter = Texture.TextureFilter.Linear;
+        params.magFilter = Texture.TextureFilter.Linear;
+        int h = Gdx.graphics.getHeight();
+        params.size = Math.max(20, (int) (h * 0.05f));
+        buttonFont = generator.generateFont(params);
+        buttonFont.setUseIntegerPositions(false);
+        params.size = Math.max(14, (int) (h * 0.032f));
+        smallFont = generator.generateFont(params);
+        smallFont.setUseIntegerPositions(false);
+        generator.dispose();
+        layout = new GlyphLayout();
 
         playBounds = new Rectangle();
         leaderboardBounds = new Rectangle();
-        //settingsBounds = new Rectangle();
         nameFieldBounds = new Rectangle();
         saveBounds = new Rectangle();
 
@@ -60,34 +68,31 @@ public class MenuScreen {
         float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
 
-        // 1. Calculating base sizes relative to screen height
         float titleHeight = screenHeight * 0.22f;
-        float titleWidth = titleHeight * (title.getWidth() / (float)title.getHeight());
+        float titleWidth = titleHeight * (title.getWidth() / (float) title.getHeight());
         if (titleWidth > screenWidth * 0.8f) {
             titleWidth = screenWidth * 0.8f;
-            titleHeight = titleWidth * (title.getHeight() / (float)title.getWidth());
+            titleHeight = titleWidth * (title.getHeight() / (float) title.getWidth());
         }
 
-        float btnHeight = screenHeight * 0.2f;
-        float btnWidth = btnHeight * (playButton.getWidth() / (float)playButton.getHeight());
+        float btnHeight = screenHeight * 0.14f;
+        float btnWidth = Math.min(btnHeight * 3.4f, screenWidth * 0.7f);
 
-        // 2. Calculateing Vertical Stack (Title + Buttons)
-        float rowHeight = btnHeight * 0.30f;
-        float saveBtnWidth = btnWidth * 0.25f;
+        float rowHeight = btnHeight * 0.42f;
+        float saveBtnWidth = btnWidth * 0.26f;
         float rowGap = btnWidth * 0.03f;
         float nameFieldWidth = btnWidth - saveBtnWidth - rowGap;
 
-        // 2. Calculating Vertical Stack (Title + Buttons + Name Row)
-        float titleSpacing = btnHeight * 0.10f;
-        float nameRowSpacing = btnHeight * 0.18f;
-        float totalHeight = titleHeight + (btnHeight * 2) + titleSpacing + nameRowSpacing + rowHeight;
+        float titleSpacing = btnHeight * 0.14f;
+        float nameRowSpacing = btnHeight * 0.22f;
+        float btnSpacing = btnHeight * 0.14f;
+        float totalHeight = titleHeight + titleSpacing + rowHeight + nameRowSpacing
+            + btnHeight + btnSpacing + btnHeight;
         float startY = (screenHeight + totalHeight) / 2f;
 
         batch.begin();
-        // Draw Background
-        //batch.draw(background, 0, 0, screenWidth, screenHeight);
 
-        // Draw Title (Top of stack)
+        // Title
         float currentY = startY - titleHeight;
         float titleX = (screenWidth - titleWidth) / 2f;
         float shadowOffset = titleHeight * 0.04f;
@@ -96,61 +101,58 @@ public class MenuScreen {
         batch.setColor(1, 1, 1, 1f);
         batch.draw(title, titleX, currentY, titleWidth, titleHeight);
 
-        // Draw Buttons below Title
+        // Name row: field + SAVE
         float btnX = (screenWidth - btnWidth) / 2f;
         currentY -= (titleSpacing + rowHeight);
         float rowX = btnX;
         float saveBtnX = rowX + nameFieldWidth + rowGap;
-        float border = 2f;
 
-        batch.setColor(0f, 0f, 0f, 0.55f);
-        batch.draw(defaultImagePixmap, rowX, currentY, nameFieldWidth, rowHeight);
-
-        //draw the borders as well using
-        batch.setColor(1f, 1f, 1f, 0.6f);
-        batch.draw(defaultImagePixmap, rowX - border, currentY - border, nameFieldWidth + border * 2, border);
-        batch.draw(defaultImagePixmap, rowX - border, currentY + rowHeight, nameFieldWidth + border * 2, border);
-        batch.draw(defaultImagePixmap, rowX - border, currentY - border, border, rowHeight + border * 2);
-        batch.draw(defaultImagePixmap, rowX + nameFieldWidth, currentY - border, border, rowHeight + border * 2);
+        batch.setColor(1f, 1f, 1f, 1f);
+        batch.draw(fieldTex, rowX, currentY, nameFieldWidth, rowHeight);
 
         saveButtonFlashDuration -= Gdx.graphics.getDeltaTime();
-        boolean isFLashing = saveButtonFlashDuration > 0;
-        batch.setColor(isFLashing ? 0.2f : 0.5f, isFLashing ? 0.55f : 1.0f, isFLashing ? 0.2f : 0.5f, 0.9f);
-        batch.draw(defaultImagePixmap, saveBtnX, currentY, saveBtnWidth, rowHeight);
-
-        // Text
-        font.getData().setScale(rowHeight / 30f);
-        float textY = currentY + (rowHeight + font.getCapHeight()) / 2f;
-
-        boolean empty = playerName.isEmpty();
-        font.setColor(empty ? 0.55f : 1f, empty ? 0.55f : 1f, empty ? 0.55f : 1f, 1f);
-        font.draw(batch, empty ? "Enter a name to play..." : playerName, rowX + rowHeight * 0.2f, textY);
-
-        font.setColor(1f, 1f, 1f, 1f);
-        font.draw(batch, "SAVE", saveBtnX + saveBtnWidth * 0.15f, textY);
-
-        // Reset batch color
+        boolean isFlashing = saveButtonFlashDuration > 0;
+        if (isFlashing) batch.setColor(0.33f, 0.78f, 0.45f, 1f);
+        batch.draw(btnTex, saveBtnX, currentY, saveBtnWidth, rowHeight);
         batch.setColor(1f, 1f, 1f, 1f);
+
+        float rowTextY = currentY + (rowHeight + smallFont.getCapHeight()) / 2f;
+        boolean empty = playerName.isEmpty();
+        if (empty) smallFont.setColor(0.45f, 0.50f, 0.55f, 1f);
+        else smallFont.setColor(0.08f, 0.20f, 0.26f, 1f);
+        smallFont.draw(batch, empty ? "Enter a name to play..." : playerName, rowX + rowHeight * 0.3f, rowTextY);
+        drawCentered(batch, smallFont, "SAVE", saveBtnX + saveBtnWidth / 2f, rowTextY, 1f, 1f, 1f, 1f);
 
         nameFieldBounds.set(rowX, currentY, nameFieldWidth, rowHeight);
         saveBounds.set(saveBtnX, currentY, saveBtnWidth, rowHeight);
 
-        // Draw Buttons below Name Row
+        // Play button (greyed until a name is saved)
         currentY -= (nameRowSpacing + btnHeight);
-        if (!nameSaved) batch.setColor(0.45f, 0.45f, 0.45f, 0.6f);
-        batch.draw(playButton, btnX, currentY, btnWidth, btnHeight);
-        batch.setColor(1f, 1f, 1f, 1f);
+        if (!nameSaved) btnPatch.setColor(new Color(0.62f, 0.62f, 0.62f, 1f));
+        btnPatch.draw(batch, btnX, currentY, btnWidth, btnHeight);
+        btnPatch.setColor(Color.WHITE);
+        drawCentered(batch, buttonFont, "PLAY", btnX + btnWidth / 2f,
+            currentY + (btnHeight + buttonFont.getCapHeight()) / 2f, 1f, 1f, 1f, nameSaved ? 1f : 0.85f);
         playBounds.set(btnX, currentY, btnWidth, btnHeight);
 
-        currentY -= (btnHeight);
-        batch.draw(leaderboardButton, btnX, currentY, btnWidth, btnHeight);
+        // Leaderboard button
+        currentY -= (btnSpacing + btnHeight);
+        btnPatch.draw(batch, btnX, currentY, btnWidth, btnHeight);
+        drawCentered(batch, buttonFont, "LEADERBOARD", btnX + btnWidth / 2f,
+            currentY + (btnHeight + buttonFont.getCapHeight()) / 2f, 1f, 1f, 1f, 1f);
         leaderboardBounds.set(btnX, currentY, btnWidth, btnHeight);
 
-        //currentY -= (btnHeight);
-        //batch.draw(settingsButton, btnX, currentY, btnWidth, btnHeight);
-        //settingsBounds.set(btnX, currentY, btnWidth, btnHeight);
-
         batch.end();
+    }
+
+    private void drawCentered(SpriteBatch batch, BitmapFont f, String text, float cx, float y,
+                               float r, float g, float b, float a) {
+        layout.setText(f, text);
+        float x = cx - layout.width / 2f;
+        f.setColor(0f, 0f, 0f, a * 0.18f);
+        f.draw(batch, text, x + 1.4f, y - 1.4f);
+        f.setColor(r, g, b, a);
+        f.draw(batch, text, x, y);
     }
 
     public int getButtonPressed() {
@@ -160,13 +162,12 @@ public class MenuScreen {
 
             if (nameSaved && playBounds.contains(x, y)) return 1;
             if (leaderboardBounds.contains(x, y)) return 2;
-            //if (settingsBounds.contains(x, y)) return 3;
 
             if (nameFieldBounds.contains(x, y)) {
                 Gdx.input.getTextInput(new Input.TextInputListener() {
                     @Override
                     public void input(String text) {
-                        playerName = text.trim(); // should probably just get rid of extra white sopace
+                        playerName = text.trim();
                     }
                     @Override
                     public void canceled() {}
@@ -188,13 +189,17 @@ public class MenuScreen {
         return playerName;
     }
 
+    private Texture loadLinear(String path) {
+        Texture t = new Texture(Gdx.files.internal(path));
+        t.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        return t;
+    }
+
     public void dispose() {
-        background.dispose();
-        playButton.dispose();
-        leaderboardButton.dispose();
         title.dispose();
-        //settingsButton.dispose();
-        defaultImagePixmap.dispose();
-        font.dispose();
+        fieldTex.dispose();
+        btnTex.dispose();
+        buttonFont.dispose();
+        smallFont.dispose();
     }
 }

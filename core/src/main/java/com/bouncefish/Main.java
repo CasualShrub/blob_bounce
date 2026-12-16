@@ -33,6 +33,7 @@ import com.bouncefish.entities.OceanSunfish;
 import com.bouncefish.entities.Shark;
 import com.bouncefish.entities.Turtle;
 import com.bouncefish.entities.StarParticles;
+import com.bouncefish.entities.ParallaxBackground;
 import com.bouncefish.entities.Water;
 import com.bouncefish.gameplay.BounceGame;
 import com.bouncefish.gameplay.GameState;
@@ -52,7 +53,7 @@ import java.util.ArrayList;
 
 public class Main extends ApplicationAdapter {
     private SpriteBatch _batch;
-    private Texture _background;
+    private ParallaxBackground _parallaxBackground;
     private Texture _crabImagePlaceholder;
     private Texture _water;
     private BounceGame _bounceGame;
@@ -87,7 +88,7 @@ public class Main extends ApplicationAdapter {
         _batch = new SpriteBatch();
         _shapeRenderer = new ShapeRenderer();
         _crabImagePlaceholder = new Texture("creatures/crab/crab1.png");
-        _background = new Texture("background_placeholder1.jpg");
+        _parallaxBackground = new ParallaxBackground();
         _water = new Texture("water.png");
         _soundManager = new SoundManager();
         _bounceGame = new BounceGame(leaderboardService);
@@ -193,8 +194,9 @@ public class Main extends ApplicationAdapter {
         }
         _currentFish = _bounceGame.getBounceFish();
 
+        _parallaxBackground.update(Gdx.graphics.getDeltaTime());
         _batch.begin();
-        _batch.draw(_background, 0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        _parallaxBackground.render(_batch, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         _batch.end();
 
         if (GameConstants.IS_DEBUG && GameStateHandler.getCurrentState() == GameState.PLAYING){
@@ -247,9 +249,6 @@ public class Main extends ApplicationAdapter {
             for (Sprite splash : splashSprites) {
                 splash.draw(_batch);
             }
-
-            TextureRegion waterFrame = Water.getAnimeFrame();
-            _batch.draw(waterFrame, 0, -50, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
 
             StarParticles.update(Gdx.graphics.getDeltaTime());
             StarParticles.render(_batch);
@@ -405,6 +404,7 @@ public class Main extends ApplicationAdapter {
     @Override
     public void dispose() {
         _batch.dispose();
+        _parallaxBackground.dispose();
         _crabImagePlaceholder.dispose();
         _shapeRenderer.dispose();
         _soundManager.disposeSounds();

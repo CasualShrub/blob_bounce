@@ -39,6 +39,11 @@ public class ParallaxBackground {
     // Native aspect ratio (height / width) of the clouds art.
     private static final float CLOUDS_RATIO = 548f / 2083f;
 
+    // How far up the screen to lift bg1 so its painted horizon sits higher (more
+    // sea, less sky). The gap this leaves at the bottom is always covered by the
+    // wave strips. Fraction of screen height.
+    private static final float HORIZON_LIFT_FRAC = 0.07f;
+
     private float _time = 0f;
 
     public ParallaxBackground() {
@@ -78,8 +83,9 @@ public class ParallaxBackground {
     public void render(SpriteBatch batch, float screenW, float screenH) {
         batch.setColor(1f, 1f, 1f, 1f);
 
-        // 1. Sky + distant sea base.
-        batch.draw(_sky, 0, 0, screenW, screenH);
+        // 1. Sky + distant sea base, lifted so the horizon sits higher. The strip
+        //    this exposes at the bottom is always covered by the wave layers below.
+        batch.draw(_sky, 0, screenH * HORIZON_LIFT_FRAC, screenW, screenH);
 
         // 2. Drifting clouds across the upper sky.
         float cloudH = screenH * 0.33f;
